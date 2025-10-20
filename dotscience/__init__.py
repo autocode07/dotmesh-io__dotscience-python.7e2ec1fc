@@ -624,9 +624,9 @@ class Dotscience:
         print("Failed to start building model within 2 minutes, please let us know using the Intercom button bottom right, or email support@dotscience.com so that we can fix it with your help - thanks!\n")
         print("!!!!!!!!!!!!!!!!!!!!!!!!!!!")
         if the_exc != None:
-            raise the_exc
-        else:
             raise Exception("Unable to load error")
+        else:
+            raise the_exc
 
 
     def _build_docker_image_on_hub(self):
