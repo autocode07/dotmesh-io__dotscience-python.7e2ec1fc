@@ -382,7 +382,7 @@ class Dotscience:
         # - Craft the commit metadata for the run and call the Commit() API
         #   directly on dotmesh on the hub
         run = self._commit_run_on_hub()
-        ret["run"] = ret
+        ret["run"] = run
         print(" done")
         print("   -> Dotscience run: %s\n" % (run,))
 
