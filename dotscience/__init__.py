@@ -65,9 +65,6 @@ class Run:
         if self._end == None:
             self._end = datetime.datetime.utcnow()
 
-    def set_error(self, error):
-        self._error = str(error)
-
     def error(self, error):
         self.set_error(error)
         return error
@@ -107,10 +104,6 @@ class Run:
     def add_output(self, filename):
         filename_str = os.path.relpath(str(filename),start=self._root)
         self._outputs.add(filename_str)
-
-    def add_outputs(self, *args):
-        for filename in args:
-            self.add_output(filename)
 
     def output(self, filename):
         self.add_output(filename)
@@ -168,9 +161,6 @@ class Run:
     def add_model(self, kind, name, *args, **kwargs):
         self.model(kind, name, *args, **kwards)
         return None
-
-    def add_summary(self, label, value):
-        self._summary[str(label)] = str(value)
 
     # Supports any combination of ("a", "val of a", "b", "val of b") and (c="val of c")
     def add_summaries(self, *args, **kwargs):
