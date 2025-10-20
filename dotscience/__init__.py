@@ -174,11 +174,11 @@ class Run:
 
     # Supports any combination of ("a", "val of a", "b", "val of b") and (c="val of c")
     def add_summaries(self, *args, **kwargs):
+        for key, value in [args[i:i+2] for i  in range(0, len(args), 2)]:
+            self.add_summary(key, value)
         if kwargs is not None:
             for key, value in kwargs.items():
                 self.add_summary(key, value)
-        for key, value in [args[i:i+2] for i  in range(0, len(args), 2)]:
-            self.add_summary(key, value)
 
     # Binds a single value, but returns it unchanged
     def summary(self, label, value):
