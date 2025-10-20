@@ -46,10 +46,8 @@ class Run:
         self._workload_file = workload_file
 
     def start(self):
-        if self._start == None:
-            self._start = datetime.datetime.utcnow()
-        else:
-            raise RuntimeError('Run.start() has been called more than once')
+        """TODO: Implement this function"""
+        pass
 
     def lazy_start(self):
         if self._start == None:
