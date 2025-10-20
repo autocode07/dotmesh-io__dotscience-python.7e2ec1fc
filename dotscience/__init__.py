@@ -788,9 +788,9 @@ class Dotscience:
         self._check_started()
         self.currentRun.add_output(filename)
 
-    def add_outputs(self, *args):
-        self._check_started()
-        self.currentRun.add_outputs(*args)
+    def add_outputs(self):
+        """Cannot implement without seeing the file contents and class context"""
+        pass
 
     def output(self, filename):
         self._check_started()
