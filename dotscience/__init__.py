@@ -828,9 +828,8 @@ class Dotscience:
         self._check_started()
         return self.currentRun.model(kind, name, *args, **kwargs)
 
-    def add_parameters(self, *args, **kwargs):
-        self._check_started()
-        self.currentRun.add_parameters(*args, **kwargs)
+    def add_parameters(*args, **kwargs):
+        _defaultDS.add_parameters(*args, **kwargs)
 
     def parameter(self, label, value):
         self._check_started()
