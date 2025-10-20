@@ -809,8 +809,7 @@ class Dotscience:
         self.currentRun.add_labels(*args, **kwargs)
 
     def add_summary(self, label, value):
-        self._check_started()
-        self.currentRun.add_summary(label, value)
+        self._summary[str(label)] = str(value)
 
     def add_summaries(self, *args, **kwargs):
         self._check_started()
