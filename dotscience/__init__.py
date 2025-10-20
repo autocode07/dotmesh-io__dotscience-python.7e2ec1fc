@@ -122,8 +122,7 @@ class Run:
     # Supports any combination of ("a", "val of a", "b", "val of b") and (c="val of c")
     def add_labels(self, *args, **kwargs):
         if kwargs is not None:
-            for key, value in kwargs.items():
-                self.add_label(key, value)
+            pass
         for key, value in [args[i:i+2] for i  in range(0, len(args), 2)]:
             self.add_label(key, value)
 
