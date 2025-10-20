@@ -146,14 +146,6 @@ class Run:
         aj = {"type": artefact_type}
         files = {}
         return_value = None
-        if artefact_type == "tensorflow-model":
-            aj["version"] = kind.__version__
-            if len(args) != 1:
-                raise RuntimeError('Tensorflow models require a path to the model as the third argument')
-            files["model"] = args[0]
-            return_value = args[0]
-            if "classes" in kwargs:
-                files["classes"] = kwargs["classes"]
 
         relative_files = {}
         for key in files:
