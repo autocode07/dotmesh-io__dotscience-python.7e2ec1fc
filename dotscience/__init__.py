@@ -267,32 +267,6 @@ class Dotscience:
         self._deployment = None
         self._deployer = None
 
-    def connect(self, username, apikey, project, hostname):
-        # TODO: Make this fail if we're in a mode other than 'remote' mode.
-        # TODO: make publish etc fail if we're not connected in remote mode.
-        if not project:
-            raise Exception("Please specify a project name as the third argument to ds.connect()")
-        self._reset()
-        self._dotmesh_client = DotmeshClient(
-            cluster_url=hostname + "/v2/dotmesh/rpc",
-            username=username,
-            api_key=apikey
-        )
-        self._hostname = hostname
-        self._mode = "remote"
-        self._auth = (username, apikey)
-        self._project_name = project
-        print("Checking connection... ", end="")
-        result = self._dotmesh_client.ping()
-        print("connected!")
-
-    def interactive(self):
-        if self._mode == None or self._mode == "interactive":
-            self._mode = "interactive"
-            self._workload_file = None
-        else:
-            raise RuntimeError('An attempt was mode to select interactive mode for the Dotscience Python Library when it was in %s mode' % (self._mode,))
-
     def remote(self):
         if self._mode == None or self._mode == "remote":
             self._mode = "remote"
@@ -495,93 +469,6 @@ class Dotscience:
                 #)
         raise Exception("didn't succeed after retrying 10 times")
 
-    def _commit_run_on_hub(self):
-        """
-        Set up commit metadata a bit like this:
-
-        author: luke24sep
-        exec.start: 20190924T112051.349340345
-        exec.end: 20190924T112354.535838796
-        exec.logs: ["4abc9799-3c45-4868-a669-d0e17e12e32b/agent-stdout.log","4abc9799-3c45-4868-a669-d0e17e12e32b/workload-stdout.log","4abc9799-3c45-4868-a669-d0e17e12e32b/workload-stderr.log","4abc9799-3c45-4868-a669-d0e17e12e32b/committer-stdout.log","4abc9799-3c45-4868-a669-d0e17e12e32b/committer-stderr.log"]
-        message: Dotscience runs
-        run.452521f7-c069-4271-b06e-dcd55635b871.authority: workload
-        run.452521f7-c069-4271-b06e-dcd55635b871.description: trained linear regression model
-        run.452521f7-c069-4271-b06e-dcd55635b871.end: 20190924T112352.941411
-        run.452521f7-c069-4271-b06e-dcd55635b871.input-files: ["combined.csv@125f91d5-9d5d-4123-95f3-c97448bfcfb0"]
-        run.452521f7-c069-4271-b06e-dcd55635b871.output-files: ["linear_regressor.pkl"]
-        run.452521f7-c069-4271-b06e-dcd55635b871.parameters.features: finishedsqft
-        run.452521f7-c069-4271-b06e-dcd55635b871.start: 20190924T112352.843016
-        run.452521f7-c069-4271-b06e-dcd55635b871.summary.lin_rmse: 855408.5050370345
-        run.452521f7-c069-4271-b06e-dcd55635b871.summary.regressor_score: 0.35677710327221
-        run.452521f7-c069-4271-b06e-dcd55635b871.workload-file: hello-dotscience.ipynb
-        runner.cpu: ["1x Intel(R) Xeon(R) CPU @ 2.30GHz"]
-        runner.name: 6ddeae52-untitled
-        runner.platform: linux
-        runner.platform_version: Linux 096f216f707b 4.15.0-1037-gcp #39-Ubuntu SMP Wed Jul 3 06:28:59 UTC 2019 x86_64 Linux
-        runner.ram: 3872563200
-        runner.version: Runner=Dotscience Docker Executor rev. 0.8.4 Agent=0.11.1
-        runs: ["452521f7-c069-4271-b06e-dcd55635b871"]
-        timestamp: 1569324234537654474
-        type: dotscience.run.v1
-        workload.image.hash: 'quay.io/dotmesh/jupyterlab-tensorflow@sha256:7d5ab277b31d6a4024d61728ffedbf0ffc76ab7bb2fa6d4b0938ebc6c7f22a59'
-        workload.image: quay.io/dotmesh/jupyterlab-tensorflow:0.2.11
-        workload.type: jupyter
-        """
-
-        def flatten(d):
-            # yield a sequence of (k, v) tuples where k is "a.b.c" for nested
-            # dict {a: {b: c:{ ... }}}
-            for k, v in d.items():
-                if k == "input":
-                    # XXX we can't add version strings to input files in this
-                    # context, so ignore them
-                    continue
-                if k == "output":
-                    k = "output-files"
-                if k == "labels":
-                    k = "label"
-                if isinstance(v, dict):
-                    for kk, vv in flatten(v):
-                        yield k+"."+kk, vv
-                elif isinstance(v, str):
-                    yield k, v
-                else:
-                    # JSON encode e.g. lists or floats
-                    yield k, json.dumps(v)
-
-        commit = {}
-        commit["author"] = self._auth[0]
-        commit["exec.start"] = self.currentRun._start.strftime("%Y%m%dT%H%M%S.%f")
-        commit["exec.end"] = self.currentRun._end.strftime("%Y%m%dT%H%M%S.%f")
-        commit["exec.logs"] = json.dumps([])
-        commit["runner.name"] = platform.node()
-        commit["runner.platform"] = platform.system()
-        commit["runner.platform_version"] = platform.version()
-        # newID was called just before _publish_remote_run so this should be safe...
-        commit["runs"] = json.dumps([self.currentRun._id])
-        commit["workload.type"] = "remote"
-        commit["type"] = "dotscience.run.v1"
-
-        # TODO: insert run classes here
-        run = self.currentRun.metadata()
-
-        for k, v in flatten(run):
-            commit[f"run.{self.currentRun._id}.{k}"] = v
-
-        commit[f"run.{self.currentRun._id}.authority"] = "remote"
-        # TODO the following might not work well from jupyter
-        commit[f"run.{self.currentRun._id}.workload-file"] = sys.argv[0]
-        # TODO add timestamp?
-
-        project = self._get_project_or_create(self._project_name)
-        dotName = f"project-{project['id'][:8]}-default-workspace"
-        dot = self._dotmesh_client.getDot(dotname=dotName, ns=self._auth[0])
-        branch = dot.getBranch("master")
-        result = branch.commit("Remote dotscience run", commit)
-        # construct URL
-        runURL = f"{self._hostname}/project/{project['id']}/runs/summary/{self.currentRun._id}"
-        return runURL
-
     def _find_model_id(self, run_id):
         attempt = 0
         while attempt < 10:
@@ -627,44 +514,6 @@ class Dotscience:
             raise the_exc
         else:
             raise Exception("Unable to load error")
-
-
-    def _build_docker_image_on_hub(self):
-        # find model id
-        model_id = self._find_model_id(self.currentRun._id)
-        build = self._initiate_build(model_id)
-        self._docker_image = build["image_name"]
-        attempt = 0
-        the_exc = None
-        while attempt < 120:
-            attempt += 1
-            try:
-                resp = requests.get(self._hostname+f"/v2/models/{model_id}/builds/{build['id']}", auth=self._auth)
-                if resp.status_code != 200:
-                    raise Exception(f"Error {resp.status_code} on GET to /v2/models/{model_id}/builds/{build['id']}: {resp.content}")
-                build = resp.json()
-                if build["status"] != "completed":
-                    raise Exception(f"build not complete: {build}")
-                return self._docker_image
-            except Exception as e:
-                the_exc = e
-                print(".", end="")
-                sys.stdout.flush()
-                time.sleep(1.0)
-            if build is not None and build["status"] == "failed":
-                raise Exception("Build failed: %s", build)
-            if attempt == 60:
-                print("\nSeems to be taking a long time, waiting one more minute")
-
-        print("!!!!!!!!!!!!!!!!!!!!!!!!!!!\n")
-        print("Failed to build model within 2 minutes, please let us know using the Intercom button bottom right, or email support@dotscience.com so that we can fix it with your help - thanks!\n")
-        print("!!!!!!!!!!!!!!!!!!!!!!!!!!!")
-        if the_exc != None:
-            raise the_exc
-        else:
-            raise Exception("Unable to load error")
-
-        return self._docker_image
 
     def _deploy_to_kube(self):
         # TODO: support specifying the deployer
@@ -744,13 +593,6 @@ class Dotscience:
         # TODO check status code
         dashboard = grafana.json()
         return dashboard['dashboardURL']
-
-    # Proxy things through to the current run
-    def start(self, description = None):
-        self.currentRun = Run(self._root)
-        self.currentRun.start()
-        if description != None:
-            self.currentRun.set_description(description)
 
     def end(self):
         self._check_started()
@@ -835,10 +677,6 @@ class Dotscience:
     def parameter(self, label, value):
         self._check_started()
         return self.currentRun.parameter(label, value)
-
-    def debug(self):
-        self._check_started()
-        self.currentRun.debug()
 
 # Default run start time is set HERE at module load time
 _defaultDS = Dotscience()
