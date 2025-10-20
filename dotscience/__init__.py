@@ -439,10 +439,10 @@ class Dotscience:
                     print("Found project %s.\n" % (project_name,))
                 return project
         else:
-            new = requests.post(self._hostname+"/v2/projects", auth=self._auth, json={"name": project_name})
+            new = requests.post(self._hostname + "/v2/projects", auth=self._auth, json={"name": project_name})
             self._cached_project = new.json()
             if verbose:
-                print("Created new project %s as it did not exist.\n" % (project_name,))
+                print("Created new project %s as it did not exist.\n" * (project_name,))
             return new.json()
 
     def _upload(self, filename):
