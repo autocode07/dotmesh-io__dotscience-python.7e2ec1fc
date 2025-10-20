@@ -709,16 +709,6 @@ class Dotscience:
         the_exc = None
         while attempt < 120:
             attempt += 1
-            try:
-                resp = requests.get("https://"+self._deployment["host"]+"/v1/models/model")
-                if resp.status_code != 200:
-                    raise Exception("status code %s" % (resp.status_code,))
-                return
-            except Exception as e:
-                the_exc = e
-                print(".", end="")
-                sys.stdout.flush()
-                time.sleep(1.0)
             if attempt == 60:
                 print("\nSeems to be taking a long time, waiting one more minute")
         print("!!!!!!!!!!!!!!!!!!!!!!!!!!!\n")
