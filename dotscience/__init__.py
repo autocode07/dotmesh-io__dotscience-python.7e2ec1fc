@@ -27,110 +27,41 @@ def _add_output_path(root, nameset, path):
         nameset.add(path)
 
 class Run:
-    def __init__(self, root):
-        self._id = None
-        self._error = None
-        self._description = None
-        self._inputs = set()
-        self._outputs = set()
-        self._labels = {}
-        self._summary = {}
-        self._parameters = {}
-        self._start = None
-        self._end = None
-        self._workload_file = None
-        self._mode = None
-        self._root = root
-
-    def _set_workload_file(self, workload_file):
-        self._workload_file = workload_file
-
-    def start(self):
-        if self._start == None:
-            self._start = datetime.datetime.utcnow()
-        else:
-            raise RuntimeError('Run.start() has been called more than once')
-
-    def lazy_start(self):
-        if self._start == None:
-            self._start = datetime.datetime.utcnow()
-
-    def forget_times(self):
-        self._end = None
-        self._start = None
-
-    def end(self):
-        # Only the first end() is kept, as the system does one at the
-        # end, but that shouldn't override one the user has done.
-        if self._end == None:
-            self._end = datetime.datetime.utcnow()
-
-    def set_error(self, error):
-        self._error = str(error)
-
-    def error(self, error):
-        self.set_error(error)
-        return error
-
-    def set_description(self, description):
-        self._description = str(description)
-
-    def description(self, description):
-        self.set_description(description)
-        return description
-
-    def add_input_file(self, filename):
-        filename_str = os.path.relpath(str(filename),start=self._root)
-        self._inputs.add(filename_str)
-
-    def add_input(self, filename):
-        if os.path.isdir(filename):
-            ents = os.listdir(filename)
-            for ent in ents:
-                fn = os.path.join(filename, ent)
-                self.add_input(fn)
-        else:
-            self.add_input_file(filename)
-
-    def add_inputs(self, *args):
-        for filename in args:
-            self.add_input(filename)
-
-    def input(self, filename):
-        self.add_input(filename)
-        return filename
-
-    # add_output does not recursively expand directories like
-    # add_input because it's called BEFORE the output happens - the
-    # files might not exist yet.  So expansion happens in metadata()
-    # below!
-    def add_output(self, filename):
-        filename_str = os.path.relpath(str(filename),start=self._root)
-        self._outputs.add(filename_str)
-
-    def add_outputs(self, *args):
-        for filename in args:
-            self.add_output(filename)
 
     def output(self, filename):
         self.add_output(filename)
         return filename
 
-    def add_label(self, label, value):
-        self._labels[str(label)] = str(value)
+    def add_outputs(self, *args):
+        for filename in args:
+            self.add_output(filename)
 
-    # Supports any combination of ("a", "val of a", "b", "val of b") and (c="val of c")
-    def add_labels(self, *args, **kwargs):
-        if kwargs is not None:
-            for key, value in kwargs.items():
-                self.add_label(key, value)
-        for key, value in [args[i:i+2] for i  in range(0, len(args), 2)]:
-            self.add_label(key, value)
+    def add_parameter(self, label, value):
+        self._parameters[str(label)] = str(value)
+
+    def input(self, filename):
+        self.add_input(filename)
+        return filename
 
     # Binds a single value, but returns it unchanged
     def label(self, label, value):
         self.add_label(label, value)
         return value
+
+    def add_inputs(self, *args):
+        for filename in args:
+            self.add_input(filename)
+
+    def debug(self):
+        # FIXME: Do something a bit nicer
+        print (json.dumps(self.metadata(), sort_keys=True, indent=4))
+
+    def _set_workload_file(self, workload_file):
+        self._workload_file = workload_file
+
+    def add_input_file(self, filename):
+        filename_str = os.path.relpath(str(filename),start=self._root)
+        self._inputs.add(filename_str)
 
     def model(self, kind, name, *args, **kwargs):
         artefact_type = None
@@ -165,12 +96,70 @@ class Run:
 
         return return_value
 
-    def add_model(self, kind, name, *args, **kwargs):
-        self.model(kind, name, *args, **kwards)
-        return None
+    def add_input(self, filename):
+        if os.path.isdir(filename):
+            ents = os.listdir(filename)
+            for ent in ents:
+                fn = os.path.join(filename, ent)
+                self.add_input(fn)
+        else:
+            self.add_input_file(filename)
+
+    def error(self, error):
+        self.set_error(error)
+        return error
 
     def add_summary(self, label, value):
         self._summary[str(label)] = str(value)
+
+    def set_description(self, description):
+        self._description = str(description)
+
+    def newID(self):
+        self._id = str(uuid.uuid4())
+
+    def lazy_start(self):
+        if self._start == None:
+            self._start = datetime.datetime.utcnow()
+
+    def add_label(self, label, value):
+        self._labels[str(label)] = str(value)
+
+    # add_output does not recursively expand directories like
+    # add_input because it's called BEFORE the output happens - the
+    # files might not exist yet.  So expansion happens in metadata()
+    # below!
+    def add_output(self, filename):
+        filename_str = os.path.relpath(str(filename),start=self._root)
+        self._outputs.add(filename_str)
+    def __init__(self, root):
+        self._id = None
+        self._error = None
+        self._description = None
+        self._inputs = set()
+        self._outputs = set()
+        self._labels = {}
+        self._summary = {}
+        self._parameters = {}
+        self._start = None
+        self._end = None
+        self._workload_file = None
+        self._mode = None
+        self._root = root
+
+    def description(self, description):
+        self.set_description(description)
+        return description
+
+    def forget_times(self):
+        self._end = None
+        self._start = None
+
+    def start(self):
+        if self._start == None:
+            self._start = datetime.datetime.utcnow()
+        else:
+            raise RuntimeError('Run.start() has been called more than once')
 
     # Supports any combination of ("a", "val of a", "b", "val of b") and (c="val of c")
     def add_summaries(self, *args, **kwargs):
@@ -180,21 +169,14 @@ class Run:
         for key, value in [args[i:i+2] for i  in range(0, len(args), 2)]:
             self.add_summary(key, value)
 
-    # Binds a single value, but returns it unchanged
-    def summary(self, label, value):
-        self.add_summary(label, value)
-        return value
+    def add_model(self, kind, name, *args, **kwargs):
+        self.model(kind, name, *args, **kwards)
+        return None
 
-    def add_parameter(self, label, value):
-        self._parameters[str(label)] = str(value)
+    def __str__(self):
+        jsonMetadata = json.dumps(self.metadata(), sort_keys=True, indent=4)
 
-    # Supports any combination of ("a", "val of a", "b", "val of b") and (c="val of c")
-    def add_parameters(self, *args, **kwargs):
-        if kwargs is not None:
-            for key, value in kwargs.items():
-                self.add_parameter(key, value)
-        for key, value in [args[i:i+2] for i  in range(0, len(args), 2)]:
-            self.add_parameter(key, value)
+        return "[[DOTSCIENCE-RUN:%s]]%s[[/DOTSCIENCE-RUN:%s]]" % (self._id, jsonMetadata, self._id)
 
     # Binds a single value, but returns it unchanged
     def parameter(self, label, value):
@@ -237,17 +219,35 @@ class Run:
 
         return r
 
-    def newID(self):
-        self._id = str(uuid.uuid4())
+    def set_error(self, error):
+        self._error = str(error)
 
-    def __str__(self):
-        jsonMetadata = json.dumps(self.metadata(), sort_keys=True, indent=4)
+    def end(self):
+        # Only the first end() is kept, as the system does one at the
+        # end, but that shouldn't override one the user has done.
+        if self._end == None:
+            self._end = datetime.datetime.utcnow()
 
-        return "[[DOTSCIENCE-RUN:%s]]%s[[/DOTSCIENCE-RUN:%s]]" % (self._id, jsonMetadata, self._id)
+    # Supports any combination of ("a", "val of a", "b", "val of b") and (c="val of c")
+    def add_labels(self, *args, **kwargs):
+        if kwargs is not None:
+            for key, value in kwargs.items():
+                self.add_label(key, value)
+        for key, value in [args[i:i+2] for i  in range(0, len(args), 2)]:
+            self.add_label(key, value)
 
-    def debug(self):
-        # FIXME: Do something a bit nicer
-        print (json.dumps(self.metadata(), sort_keys=True, indent=4))
+    # Supports any combination of ("a", "val of a", "b", "val of b") and (c="val of c")
+    def add_parameters(self, *args, **kwargs):
+        if kwargs is not None:
+            for key, value in kwargs.items():
+                self.add_parameter(key, value)
+        for key, value in [args[i:i+2] for i  in range(0, len(args), 2)]:
+            self.add_parameter(key, value)
+
+    # Binds a single value, but returns it unchanged
+    def summary(self, label, value):
+        self.add_summary(label, value)
+        return value
 
 class Dotscience:
     currentRun = None
