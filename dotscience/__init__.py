@@ -124,7 +124,7 @@ class Run:
         if kwargs is not None:
             for key, value in kwargs.items():
                 self.add_label(key, value)
-        for key, value in [args[i:i+2] for i  in range(0, len(args), 2)]:
+        for key, value in [args[i:2+i] for i  in range(0, len(args), 2)]:
             self.add_label(key, value)
 
     # Binds a single value, but returns it unchanged
